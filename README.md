@@ -1,70 +1,143 @@
-# Getting Started with Create React App
+# Interview-IQ
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+**A hackathon-built interview practice prototype with AI feedback and time-aligned emotion insights.**
 
-## Available Scripts
+Interview-IQ displays a recorded interview response and provides a structured evaluation of the candidate's answer. The React frontend sends the response to a backend API, which returns an overall rating, strengths, weaknesses, improvement suggestions, a stronger answer, and emotion labels associated with timestamps in the video.
 
-In the project directory, you can run:
+## Features
 
-### `npm start`
+- Fixed behavioral interview question with an S3-hosted sample response video
+- Timestamp-based emotion display as the video plays
+- AI-generated answer rating and written feedback
+- Strengths and weaknesses breakdown
+- Improvement suggestions and a stronger sample response
+- Responsive React interface built as a hackathon prototype
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Tech Stack
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+- React 18
+- Create React App
+- Axios
+- ReactPlayer
+- JavaScript and CSS
 
-### `npm test`
+The repository contains the frontend. The original hackathon backend was deployed as a cloud-native service using AWS-managed infrastructure; interview analysis and emotion detection require an equivalent API or the original backend deployment.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## How It Works
 
-### `npm run build`
+1. The app presents a behavioral interview question and plays the sample video.
+2. The frontend sends the candidate's answer text to `POST /api/interview`.
+3. The backend returns:
+   - A text response containing structured interview feedback
+   - Emotion data containing start/end timestamps and top emotion labels
+4. The UI parses the feedback and shows stronger-answer guidance, a rating, and weaknesses or strengths.
+5. As the video progresses, the UI matches the current playback time to emotion intervals and displays the active labels.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Running the Frontend
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### Prerequisites
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+- Node.js
+- npm
+- A backend serving the API routes described below
 
-### `npm run eject`
+### Start locally
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```bash
+npm install
+npm start
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Open `http://localhost:3000`.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+Create React App proxies API requests to `http://127.0.0.1:5000`, as configured in `package.json`.
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### Production build
 
-## Learn More
+```bash
+npm run build
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+The optimized build is written to `build/`.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## API Contract
 
-### Code Splitting
+### Interview analysis
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+```http
+POST /api/interview
+Content-Type: application/json
 
-### Analyzing the Bundle Size
+{
+  "message": "Candidate interview response"
+}
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+The backend should return:
 
-### Making a Progressive Web App
+```json
+{
+  "response": "{\"rating\":85,\"strengths\":[\"...\"],\"weaknesses\":[\"...\"],\"suggestions_for_improvement\":[\"...\"],\"stronger_response\":\"...\"}",
+  "emotions": [
+    {
+      "BeginTime": 0,
+      "EndTime": 5,
+      "Top_3_Labels": ["confidence", "calm", "focus"]
+    }
+  ]
+}
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+`response` is a JSON-encoded string and is parsed by `src/Interviewer.js`.
 
-### Advanced Configuration
+The emotion intervals use seconds from the start of the video:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+- `BeginTime`: interval start
+- `EndTime`: interval end
+- `Top_3_Labels`: emotion labels to display during that interval
 
-### Deployment
+### Chat prototype
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+`src/Chat.js` also contains an optional chat endpoint prototype:
 
-### `npm run build` fails to minify
+```http
+POST /api/chat
+Content-Type: application/json
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+{
+  "message": "User message"
+}
+```
+
+It expects a `{ "response": "..." }` response.
+
+## Project Structure
+
+```text
+public/             Static CRA assets
+src/
+  App.js            Application shell
+  Header.js         Brand and profile header
+  Interviewer.js    Interview video, emotion, and feedback UI
+  Chat.js           Standalone chat API prototype
+  *.css             Component styles
+package.json        Frontend dependencies and API proxy
+```
+
+## Hackathon Prototype Status
+
+This project was built quickly to demonstrate the interview-feedback experience. Several areas are intentionally still prototype-level:
+
+- The displayed question and video are currently fixed
+- The profile and navigation controls are static
+- The New and Try Again buttons are not implemented
+- The answer text is initialized with a placeholder rather than captured from the sample video
+- The cloud-native backend was built with AWS services but was never packaged as infrastructure-as-code
+- The backend source, model prompts, AWS resource configuration, and emotion-processing pipeline are not included in this repository
+- The current test suite contains the default Create React App placeholder test
+
+## Testing
+
+```bash
+npm test
+```
